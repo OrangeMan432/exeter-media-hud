@@ -2,6 +2,7 @@ package me.friendly.exeter.plugin.mediahud;
 
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.concurrent.Executors;
@@ -17,11 +18,12 @@ public class MediaInfo {
   private volatile boolean playing = false;
 
   private final ScheduledExecutorService scheduler =
-      Executors.newSingleThreadScheduledExecutor(r -> {
-        Thread t = new Thread(r, "MediaHud-Poller");
-        t.setDaemon(true);
-        return t;
-      });
+      Executors.newSingleThreadScheduledExecutor(
+          r -> {
+            Thread t = new Thread(r, "MediaHud-Poller");
+            t.setDaemon(true);
+            return t;
+          });
 
   public static MediaInfo getInstance() {
     if (instance == null) {
@@ -40,9 +42,17 @@ public class MediaInfo {
     }
   }
 
-  public String getTitle() { return title; }
-  public String getArtist() { return artist; }
-  public boolean isPlaying() { return playing; }
+  public String getTitle() {
+    return title;
+  }
+
+  public String getArtist() {
+    return artist;
+  }
+
+  public boolean isPlaying() {
+    return playing;
+  }
 
   private void pollWindows() {
     try {
@@ -90,14 +100,15 @@ public class MediaInfo {
 
   private void pollMac() {
     try {
-      String script = "tell application \"Music\"\n"
-          + "  if player state is playing then\n"
-          + "    return artist of current track & \"|\" & name of current track\n"
-          + "  end if\nend tell\n"
-          + "tell application \"Spotify\"\n"
-          + "  if player state is playing then\n"
-          + "    return artist of current track & \"|\" & name of current track\n"
-          + "  end if\nend tell";
+      String script =
+          "tell application \"Music\"\n"
+              + "  if player state is playing then\n"
+              + "    return artist of current track & \"|\" & name of current track\n"
+              + "  end if\nend tell\n"
+              + "tell application \"Spotify\"\n"
+              + "  if player state is playing then\n"
+              + "    return artist of current track & \"|\" & name of current track\n"
+              + "  end if\nend tell";
 
       ProcessBuilder pb = new ProcessBuilder("osascript", "-e", script);
       pb.redirectErrorStream(true);
@@ -123,8 +134,8 @@ public class MediaInfo {
 
   private void pollLinux() {
     try {
-      ProcessBuilder pb = new ProcessBuilder(
-          "playerctl", "metadata", "--format", "{{ artist }}|{{ title }}");
+      ProcessBuilder pb =
+          new ProcessBuilder("playerctl", "metadata", "--format", "{{ artist }}|{{ title }}");
       pb.redirectErrorStream(true);
       Process proc = pb.start();
       String output = readOutput(proc);
@@ -149,7 +160,7 @@ public class MediaInfo {
   private String readOutput(Process proc) throws Exception {
     StringBuilder sb = new StringBuilder();
     try (BufferedReader reader =
-        new BufferedReader(new InputStreamReader(proc.getInputStream()))) {
+        new BufferedReader(new InputStreamReader(proc.getInputStream(), StandardCharsets.UTF_8))) {
       String line;
       while ((line = reader.readLine()) != null) {
         sb.append(line).append("\n");
@@ -158,7 +169,15 @@ public class MediaInfo {
     return sb.toString().trim();
   }
 
-  private static boolean isWindows() { return OS.contains("win"); }
-  private static boolean isMac() { return OS.contains("mac"); }
-  private static boolean isLinux() { return OS.contains("nux") || OS.contains("nix"); }
+  private static boolean isWindows() {
+    return OS.contains("win");
+  }
+
+  private static boolean isMac() {
+    return OS.contains("mac");
+  }
+
+  private static boolean isLinux() {
+    return OS.contains("nux") || OS.contains("nix");
+  }
 }

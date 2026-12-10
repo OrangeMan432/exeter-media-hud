@@ -1,8 +1,11 @@
 using System;
+using System.Text;
 using Windows.Media.Control;
 
 class Program {
     static int Main() {
+        // Redirected stdout defaults to the OEM code page, which turns non-Latin titles into "?".
+        Console.OutputEncoding = new UTF8Encoding(false);
         try {
             var mgr = GlobalSystemMediaTransportControlsSessionManager.RequestAsync().GetAwaiter().GetResult();
             var session = mgr.GetCurrentSession();
